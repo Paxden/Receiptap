@@ -190,3 +190,13 @@ matter, and turn on Vercel Speed Insights for real-user numbers.
 - Every existing account starts on Free. Move your own account to Pro or Enterprise with the command above.
 - "Request upgrade" on the Plans page opens WhatsApp or email. Set `VITE_CONTACT_WHATSAPP` (digits with country code, e.g. 2348030000000) and/or `VITE_CONTACT_EMAIL` on the client host.
 - **Customers** are saved per company (Customers page). Picking one fills in a document; tick "Save this customer" to add a new one while writing. Each customer shows payments received (receipts), invoices and quotations, for all time or one year or month.
+
+## Landing page sections
+
+The landing page (`/`) has pricing, FAQ, contact and newsletter sections, with a nav that jumps to them.
+
+- **Newsletter** (`POST /api/site/newsletter`): stores the email in `Subscriber` (one row per address; repeat sign-ups answer the same, so nobody can check who is on the list). Export the list from MongoDB when you want to send an email.
+- **Contact form** (`POST /api/site/contact`): saves the message in `ContactMessage` first, then emails it to `CONTACT_EMAIL` if that is set on the server and email sending is configured (same Gmail/Brevo/SMTP settings as receipts). Reply-To is the visitor, so you can just reply. A failed email never loses the message.
+- Both forms have a hidden honeypot field and strict rate limits (10 sign-ups and 5 messages per hour per IP).
+- Server setting: `CONTACT_EMAIL` (where contact messages are sent).
+- Client settings (Vercel): `VITE_CONTACT_WHATSAPP` (defaults to 2348131250804), `VITE_CONTACT_EMAIL` (optional, shown in Contact), `VITE_PRO_PRICE` (optional, for example `NGN 3,000 a month`; without it the Pro card says "Ask us for the price").

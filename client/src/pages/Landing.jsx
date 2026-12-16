@@ -6,6 +6,11 @@ import PoweredBy from '../components/PoweredBy.jsx';
 import ThemeThumb from '../components/ThemeThumb.jsx';
 import LottieIcon from '../components/LottieIcon.jsx';
 import Reveal from '../components/Reveal.jsx';
+import Pricing from '../components/Pricing.jsx';
+import Faq from '../components/Faq.jsx';
+import ContactSection from '../components/ContactSection.jsx';
+import Newsletter from '../components/Newsletter.jsx';
+import { WHATSAPP_DISPLAY } from '../contact.js';
 import { DOC_TYPES, DOC_TYPE_KEYS, THEMES } from '../docTypes.js';
 
 // What the sample slip shows for each document type. Sample figures only.
@@ -78,14 +83,14 @@ function HeroSlip() {
 
 const STEPS = [
   ['business', 'Add your business', 'Upload your logo, enter your details and pick how your documents look. You do this once.'],
-  ['write', 'Write the document', 'Choose receipt or invoice. Add each item with its quantity, unit and price.'],
+  ['write', 'Write the document', 'Choose a receipt, invoice or quotation. Add each item with its quantity, unit and price.'],
   ['send', 'Send the PDF', 'Share it on WhatsApp with the PDF attached, or email it. Send it again any time from your list.'],
 ];
 
 const FEATURES = [
   ['brand', 'Your logo on everything', 'Every PDF carries your logo, address, phone number and registration number.'],
   ['sign', 'Customer signature', 'The customer signs on your phone or on their own, and the signature prints on the PDF.'],
-  ['number', 'Numbered for you', 'Receipts and invoices each count up on their own, with a prefix you choose and the year added, like ZSR-2026-00001.'],
+  ['number', 'Numbered for you', 'Receipts, invoices and quotations each count up on their own, with a prefix you choose and the year added, like ABC-2026-00001.'],
   ['guest', 'No account needed to try', 'Write a document as a guest. Nothing is saved on our servers.'],
 ];
 
@@ -100,7 +105,16 @@ export default function Landing() {
           <Link to="/" aria-label="ReceipTap home">
             <Logo />
           </Link>
-          <nav className="lp-nav" aria-label="Account">
+          <nav className="lp-nav" aria-label="Main">
+            <a href="#pricing" className="lp-nav-link">
+              Pricing
+            </a>
+            <a href="#faq" className="lp-nav-link">
+              FAQ
+            </a>
+            <a href="#contact" className="lp-nav-link">
+              Contact
+            </a>
             <Link to="/login">Sign in</Link>
             <Link to="/register" className="btn">
               Create account
@@ -113,7 +127,7 @@ export default function Landing() {
         <section className="lp-hero">
           <div className="lp-wrap lp-hero-inner">
             <div className="lp-hero-copy">
-              <h1>Receipts and invoices that look like your business.</h1>
+              <h1>Receipts, invoices and quotations that look like your business.</h1>
               <p className="lp-lede">
                 Add your logo once. Write a document in a minute and send the PDF to your customer on WhatsApp.
               </p>
@@ -154,7 +168,7 @@ export default function Landing() {
               Pick the style that suits you
             </Reveal>
             <Reveal as="p" className="lp-section-lede" delay={80}>
-              Three PDF styles to start. Change it in Settings and every document follows.
+              Three PDF styles. Classic is on the free plan and Pro unlocks all three. Change it in Settings and every document follows.
             </Reveal>
             <ul className="lp-styles">
               {THEMES.map((t, i) => (
@@ -187,6 +201,11 @@ export default function Landing() {
           </div>
         </section>
 
+        <Pricing />
+        <Faq />
+        <ContactSection />
+        <Newsletter />
+
         <section className="lp-cta" aria-labelledby="cta">
           <Reveal className="lp-wrap lp-cta-inner">
             <h2 id="cta">Write your first document today.</h2>
@@ -206,10 +225,14 @@ export default function Landing() {
         <div className="lp-wrap lp-foot-inner">
           <Logo size={24} />
           <nav aria-label="Footer">
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQ</a>
+            <a href="#contact">Contact</a>
             <Link to="/login">Sign in</Link>
             <Link to="/register">Create account</Link>
             <Link to="/guest">Guest mode</Link>
           </nav>
+          <p className="lp-foot-contact">WhatsApp {WHATSAPP_DISPLAY}</p>
           <PoweredBy />
         </div>
       </footer>

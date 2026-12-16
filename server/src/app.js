@@ -12,6 +12,7 @@ import receiptRoutes from './routes/receipts.js';
 import customerRoutes from './routes/customers.js';
 import publicRoutes, { servePublicPdf } from './routes/public.js';
 import guestRoutes from './routes/guest.js';
+import siteRoutes from './routes/site.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { slowRequestLog } from './middleware/timing.js';
 
@@ -84,10 +85,29 @@ export function createApp() {
     message: { message: 'Too many reset requests. Please try again in an hour.' },
   });
 
+  // landing page forms: tight limits because anyone on the internet can post to these
+  const newsletterLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many sign-ups from this connection. Please try again later.' },
+  });
+  const contactLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'You have sent a few messages already. Please try again in an hour, or message us on WhatsApp.' },
+  });
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/public', publicLimiter, publicRoutes);
   app.get('/r/:token', publicLimiter, servePublicPdf); // short link used in WhatsApp messages
   app.use('/api/guest', guestLimiter, guestRoutes);
+  app.use('/api/site/newsletter', newsletterLimiter);
+  app.use('/api/site/contact', contactLimiter);
+  app.use('/api/site', siteRoutes);
   app.use('/api/auth/forgot', forgotLimiter);
   app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/businesses', businessRoutes);

@@ -200,3 +200,19 @@ export async function sendPasswordResetEmail({ to, link }) {
     },
   });
 }
+
+// Tells the ReceipTap owner that someone used the contact form. Reply-To is the visitor, so "Reply" just works.
+export async function sendContactEmail({ to, name, email, phone, topic, message }) {
+  const lines = [`From: ${name} <${email}>`, phone ? `Phone: ${phone}` : null, `Topic: ${topic}`, '', message].filter((l) => l !== null);
+  return sendEmail({
+    to,
+    replyTo: email,
+    msg: {
+      name: 'ReceipTap website',
+      subject: `ReceipTap contact form: ${name} (${topic})`,
+      text: lines.join('\n'),
+      html: `<p><strong>${escapeHtml(name)}</strong> &lt;${escapeHtml(email)}&gt;${phone ? `<br>Phone: ${escapeHtml(phone)}` : ''}<br>Topic: ${escapeHtml(topic)}</p>
+<p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
+    },
+  });
+}

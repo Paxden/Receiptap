@@ -2694,3 +2694,172 @@ button.type-card {
   color: var(--cream);
   opacity: 0.85;
 }
+
+/* ---------- landing: pricing, FAQ, contact, newsletter ---------- */
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+.lp-section[id] {
+  scroll-margin-top: 8px;
+}
+.lp-narrow {
+  max-width: 820px;
+}
+.lp-plans {
+  margin-top: 32px;
+  align-items: stretch;
+}
+.lp-plan {
+  display: flex;
+  flex-direction: column;
+}
+.lp-plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+}
+.lp-plan-price {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+}
+.lp-plan ul {
+  flex: 1;
+}
+.lp-plan .btn {
+  text-decoration: none;
+}
+.lp-plan.is-featured {
+  border-color: var(--navy);
+  box-shadow: 4px 4px 0 var(--navy);
+}
+.lp-faq {
+  margin-top: 24px;
+  border-top: 1px solid var(--hairline);
+}
+.lp-faq details {
+  border-bottom: 1px solid var(--hairline);
+}
+.lp-faq summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  min-height: 48px;
+  font-weight: 700;
+}
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+.lp-faq summary::after {
+  content: '+';
+  flex: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.lp-faq details[open] summary::after {
+  content: '\2212';
+}
+.lp-faq summary:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.lp-faq details p {
+  margin: 0 0 16px;
+  max-width: 40rem;
+  color: var(--navy-muted);
+}
+.lp-contact {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 48px;
+  align-items: start;
+}
+.lp-contact-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.lp-contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lp-contact-form .btn {
+  margin-top: 16px;
+}
+.lp-news {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+  border-block: 1px solid var(--hairline);
+  padding-block: 40px;
+}
+.lp-news h2 {
+  max-width: 14em;
+}
+.lp-news-form {
+  display: grid;
+  gap: 12px;
+}
+.lp-news-form .btn {
+  justify-self: start;
+}
+.lp-news-done {
+  font-weight: 700;
+}
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.lp-nav-link {
+  font-weight: 600;
+}
+.lp-foot-contact {
+  margin: 0;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .lp-contact,
+  .lp-news {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .lp-nav-link {
+    display: none;
+  }
+  .lp-contact-form .grid {
+    grid-template-columns: 1fr;
+  }
+  .lp-contact-form .span-2 {
+    grid-column: auto;
+  }
+  .lp-news-form .btn {
+    justify-self: stretch;
+  }
+}
+
+.lp {
+  overflow-x: clip;
+}

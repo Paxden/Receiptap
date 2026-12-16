@@ -2,36 +2,13 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import api from '../api.js';
 import Icon from '../components/Icon.jsx';
-
-// Where "Request upgrade" goes. Set VITE_CONTACT_WHATSAPP (digits with country code) and/or VITE_CONTACT_EMAIL.
-const WHATSAPP = String(import.meta.env.VITE_CONTACT_WHATSAPP || '').replace(/\D/g, '');
-const EMAIL = String(import.meta.env.VITE_CONTACT_EMAIL || '').trim();
-
-const PLAN_CARDS = [
-  {
-    key: 'free',
-    name: 'Free',
-    blurb: 'To get started.',
-    features: ['1 receipt, 1 invoice and 1 quotation a day', 'Classic document style', 'One company', 'Saved customers', 'PDF and WhatsApp sharing'],
-  },
-  {
-    key: 'pro',
-    name: 'Pro',
-    blurb: 'For businesses that write documents all day.',
-    features: ['Everything in Free', 'Unlimited receipts, invoices and quotations', 'Choose from every document style'],
-  },
-  {
-    key: 'enterprise',
-    name: 'Enterprise',
-    blurb: 'For several companies and teams.',
-    features: ['Everything in Pro', 'Several companies in one account', 'Team members (coming soon)', 'No "Powered by" line on your documents'],
-  },
-];
+import { PLAN_CARDS } from '../plans.js';
+import { EMAIL, WHATSAPP, mailLink, whatsappLink } from '../contact.js';
 
 function requestLink(planName, user) {
   const text = `Hello, I would like to upgrade my ReceipTap account${user?.email ? ` (${user.email})` : ''} to the ${planName} plan.`;
-  if (WHATSAPP) return { href: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, label: 'Request on WhatsApp' };
-  if (EMAIL) return { href: `mailto:${EMAIL}?subject=${encodeURIComponent(`Upgrade to ${planName}`)}&body=${encodeURIComponent(text)}`, label: 'Request by email' };
+  if (WHATSAPP) return { href: whatsappLink(text), label: 'Request on WhatsApp' };
+  if (EMAIL) return { href: mailLink(`Upgrade to ${planName}`, text), label: 'Request by email' };
   return null;
 }
 
