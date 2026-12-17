@@ -7,6 +7,10 @@ import { buildReceiptPdf } from '../utils/pdf.js';
 import { parseSignature } from '../utils/signature.js';
 import { docConfig, docTypeOf, pdfFilename } from '../utils/docTypes.js';
 import { planOf } from '../utils/plans.js';
+import { PAYMENT_METHODS } from '../models/Receipt.js';
+import { clean } from '../utils/businessInput.js';
+import { appBaseUrl } from '../utils/resetToken.js';
+import { isMailConfigured, sendPaymentClaimEmail } from '../utils/mailer.js';
 
 // No sign-in here: access is by the long random token in the link the business owner shares.
 const router = Router();
@@ -81,6 +85,76 @@ router.post('/sign/:token', async (req, res) => {
     throw new HttpError(409, `This ${docConfig(existing).noun} has already been signed`);
   }
   res.json({ message: `Thank you. Your signature has been added to the ${docConfig(updated).noun}.` });
+});
+
+// ---- Pay page: what the customer sees, and the "I have paid" button.
+async function findPayable(token) {
+  checkToken(token);
+  const receipt = await Receipt.findOne({ payToken: token, docType: 'invoice' });
+  if (!receipt) throw new HttpError(404, 'This payment link is not valid');
+  return receipt;
+}
+
+router.get('/pay/:token', async (req, res) => {
+  const receipt = await findPayable(req.params.token);
+  const business = await Business.findById(receipt.business);
+  const claim = receipt.paymentClaim?.at ? { at: receipt.paymentClaim.at, method: receipt.paymentClaim.method || '' } : null;
+  res.json({
+    businessName: business?.businessName || '',
+    receiptNumber: receipt.receiptNumber,
+    customerName: receipt.customerName,
+    date: receipt.date,
+    dueDate: receipt.dueDate || null,
+    items: receipt.items.map((i) => ({ description: i.description, quantity: i.quantity, unit: i.unit || '', unitPrice: i.unitPrice })),
+    subtotal: receipt.subtotal,
+    discount: receipt.discount,
+    tax: receipt.tax,
+    taxRate: receipt.taxRate,
+    total: receipt.total,
+    currency: receipt.currency,
+    bank: { bankName: business?.bankName || '', accountNumber: business?.accountNumber || '', accountName: business?.accountName || '' },
+    status: receipt.status === 'void' ? 'void' : receipt.convertedTo ? 'paid' : claim ? 'claimed' : 'unpaid',
+    claim,
+    pdfUrl: receipt.shareToken ? `/r/${receipt.shareToken}` : null,
+  });
+});
+
+router.post('/pay/:token/claim', async (req, res) => {
+  const { token } = req.params;
+  const body = req.body || {};
+  const method = clean(body.method) || 'Bank Transfer';
+  if (!PAYMENT_METHODS.includes(method)) throw new HttpError(400, 'Payment method is not valid');
+  const claim = {
+    at: new Date(),
+    name: clean(body.name).slice(0, 120),
+    method,
+    reference: clean(body.reference).slice(0, 80),
+    note: clean(body.note).slice(0, 300),
+  };
+
+  // one atomic step: only an open invoice with no claim waiting can take one
+  const receipt = await Receipt.findOneAndUpdate(
+    { payToken: token, docType: 'invoice', status: 'issued', convertedAt: null, 'paymentClaim.at': { $exists: false } },
+    { $set: { paymentClaim: claim }, $unset: { claimRejectedAt: '' } },
+    { new: true },
+  );
+  if (!receipt) {
+    const existing = await findPayable(token);
+    if (existing.status === 'void') throw new HttpError(400, 'This invoice has been voided');
+    if (existing.convertedTo || existing.convertedAt) throw new HttpError(409, 'This invoice is already marked as paid');
+    throw new HttpError(409, 'You have already told the business you paid. They will confirm soon.');
+  }
+
+  // tell the owner by email when email is set up; a failed email never undoes the claim
+  try {
+    const business = await Business.findById(receipt.business);
+    if (business?.email && isMailConfigured()) {
+      await sendPaymentClaimEmail({ to: business.email, receipt, claim, link: `${appBaseUrl()}/receipts/${receipt._id}` });
+    }
+  } catch (err) {
+    console.warn('Payment claim email failed:', err.message);
+  }
+  res.status(201).json({ message: 'Thank you. The business has been told and will confirm your payment.' });
 });
 
 export default router;

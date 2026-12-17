@@ -21,6 +21,8 @@ export default function CompanySwitcher() {
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
 
+  if (!business) return <span className="brand-name">ReceipTap</span>;
+
   function pick(id) {
     setOpen(false);
     if (id !== business.id) {

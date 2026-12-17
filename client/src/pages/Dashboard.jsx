@@ -9,47 +9,73 @@ import { useToast } from '../toast.jsx';
 import { formatDate, formatMoney, formatMoneyShort } from '../money.js';
 import { DOC_TYPES, DOC_TYPE_KEYS, docConfig, pdfName } from '../docTypes.js';
 
-function statusBadge(r) {
-  if (r.status === 'void') return <span className="badge bad">Void</span>;
-  if (r.convertedTo) return <span className="badge good">Paid</span>;
-  if (r.sharedAt || r.emailedAt) return <span className="badge good">{r.sharedAt ? 'Shared' : 'Emailed'}</span>;
-  return <span className="badge">Issued</span>;
+// status as a plain coloured word under the amount
+function statusWord(r) {
+  if (r.status === 'void') return ['Void', 'bad'];
+  if (r.convertedTo) return ['Paid', 'good'];
+  if (r.paymentClaim?.at) return ['Payment claimed', 'warn'];
+  if (r.sharedAt || r.emailedAt) return [r.sharedAt ? 'Shared' : 'Emailed', 'info'];
+  return ['Issued', 'plain'];
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-// One table row. Memoised: the list only re-renders the row whose data or busy state changed.
+function monthKey(date) {
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? 'Earlier' : `${MONTH_NAMES[d.getMonth()]}, ${d.getFullYear()}`;
+}
+
+// Groups the page's documents under month headings, keeping the order the server gave.
+function byMonth(list) {
+  const groups = [];
+  for (const r of list) {
+    const key = monthKey(r.date);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.items.push(r);
+    else groups.push({ key, items: [r] });
+  }
+  return groups;
+}
+
+// One history row: customer and document on the left, amount and status on the right.
+// Memoised: the list only re-renders the row whose data or busy state changed.
 const DocRow = memo(function DocRow({ r, busy, onSend, onOpen }) {
   const noun = docConfig(r).noun;
+  const [word, tone] = statusWord(r);
   return (
-    // the whole row opens the document; the buttons inside keep their own jobs
-    <tr className="row-link" onClick={(e) => !e.target.closest('a, button') && onOpen(r._id)}>
-      <td>
-        <Link to={`/receipts/${r._id}`}>{r.receiptNumber}</Link>
-        <span className="type-tag">{docConfig(r).label}</span>
-      </td>
-      <td>{formatDate(r.date)}</td>
-      <td>
-        {r.customerName}
-        <span className="status-inline">{statusBadge(r)}</span>
-      </td>
-      <td className="num" title={formatMoney(r.total, r.currency)}>
-        {formatMoneyShort(r.total, r.currency)}
-      </td>
-      <td className="col-status">{statusBadge(r)}</td>
-      <td className="row-actions">
-        {r.status !== 'void' && (
-          <button
-            type="button"
-            className="btn btn-secondary row-send"
-            aria-label={`Send ${noun} ${r.receiptNumber}`}
-            disabled={busy}
-            onClick={() => onSend(r)}
-          >
-            <Icon name="share" /> <span>Send</span>
-          </button>
-        )}
-      </td>
-    </tr>
+    <li className="tx-row">
+      <Link
+        to={`/receipts/${r._id}`}
+        className="tx-main"
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          onOpen(r._id);
+        }}
+      >
+        <span className="tx-left">
+          <strong className="tx-name">{r.customerName}</strong>
+          <span className="tx-sub">
+            {docConfig(r).label} {r.receiptNumber} · {formatDate(r.date)}
+          </span>
+        </span>
+        <span className="tx-right">
+          <strong title={formatMoney(r.total, r.currency)}>{formatMoneyShort(r.total, r.currency)}</strong>
+          <span className={`tx-status ${tone}`}>{word}</span>
+        </span>
+      </Link>
+      {r.status !== 'void' && (
+        <button
+          type="button"
+          className="tx-send"
+          aria-label={`Send ${noun} ${r.receiptNumber}`}
+          disabled={busy}
+          onClick={() => onSend(r)}
+        >
+          <Icon name="share" size={18} />
+        </button>
+      )}
+    </li>
   );
 });
 
@@ -103,6 +129,16 @@ export default function Dashboard() {
       ctrl.abort();
     };
   }, [q, page, type]);
+
+  // alert: customers who tapped "I have paid" are waiting for confirmation
+  const alerted = useRef(false);
+  useEffect(() => {
+    if (alerted.current) return;
+    const waiting = data.receipts.filter((r) => r.paymentClaim?.at && !r.convertedTo).length;
+    if (!waiting) return;
+    alerted.current = true;
+    toast.info(`${waiting} ${waiting === 1 ? 'customer says they have' : 'customers say they have'} paid. Open the invoice to confirm.`);
+  }, [data.receipts, toast]);
 
   const patch = useCallback(
     (id, fields) => setData((d) => ({ ...d, receipts: d.receipts.map((r) => (r._id === id ? { ...r, ...fields } : r)) })),
@@ -273,26 +309,17 @@ export default function Dashboard() {
           </p>
         )}
         {data.receipts.length > 0 && (
-          <div className={`table-wrap${loading ? ' is-loading' : ''}`}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Number</th>
-                  <th>Date</th>
-                  <th>Customer</th>
-                  <th className="num">Total</th>
-                  <th className="col-status">Status</th>
-                  <th className="num">
-                    <span className="sr-only">Send</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.receipts.map((r) => (
-                  <DocRow key={r._id} r={r} busy={busyId === r._id} onSend={setSending} onOpen={openDoc} />
-                ))}
-              </tbody>
-            </table>
+          <div className={`tx-list${loading ? ' is-loading' : ''}`}>
+            {byMonth(data.receipts).map((g) => (
+              <section key={g.key} aria-label={g.key}>
+                <h2 className="tx-month">{g.key}</h2>
+                <ul className="tx-group">
+                  {g.items.map((r) => (
+                    <DocRow key={r._id} r={r} busy={busyId === r._id} onSend={setSending} onOpen={openDoc} />
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
         {data.pages > 1 && (

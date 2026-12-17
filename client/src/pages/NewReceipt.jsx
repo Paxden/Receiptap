@@ -18,8 +18,15 @@ export default function NewDocument() {
   const [info, setInfo] = useState(null);
   useEffect(() => {
     let live = true;
-    api.get('/customers').then((r) => live && setCustomers(r.data.customers)).catch(() => live && setCustomers([]));
-    api.get('/businesses/plan').then((r) => live && setInfo(r.data)).catch(() => {});
+    api
+      .get('/businesses/plan')
+      .then((r) => {
+        if (!live) return;
+        setInfo(r.data);
+        // saved customers are a Pro feature; on Free the controls stay hidden
+        if (r.data.plan.customers) api.get('/customers').then((c) => live && setCustomers(c.data.customers)).catch(() => live && setCustomers([]));
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };

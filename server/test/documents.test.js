@@ -69,7 +69,7 @@ test('profile fields: theme and prefixes are validated', () => {
 
 test('every type renders in every theme', async () => {
   for (const type of Object.keys(DOC_TYPES)) {
-    for (const theme of ['classic', 'modern', 'minimal']) {
+    for (const theme of ['classic', 'modern', 'minimal', 'banner', 'panel']) {
       const pdf = await buildReceiptPdf({
         business: { ...business, theme },
         receipt: make(type, { dueDate: new Date('2026-12-20T00:00:00Z'), notes: 'Bank: 0123456789' }),
@@ -82,11 +82,11 @@ test('every type renders in every theme', async () => {
 
 test('themes produce different PDFs for the same document', async () => {
   const sizes = new Set();
-  for (const theme of ['classic', 'modern', 'minimal']) {
+  for (const theme of ['classic', 'modern', 'minimal', 'banner', 'panel']) {
     const pdf = await buildReceiptPdf({ business: { ...business, theme }, receipt: make('invoice') });
     sizes.add(pdf.length);
   }
-  assert.equal(sizes.size, 3);
+  assert.equal(sizes.size, 5);
 });
 
 test('messages match the document type', () => {

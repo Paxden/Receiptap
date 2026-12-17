@@ -216,3 +216,28 @@ export async function sendContactEmail({ to, name, email, phone, topic, message 
     },
   });
 }
+
+// Tells the business owner that a customer says an invoice is paid, so they can check their account and confirm.
+export async function sendPaymentClaimEmail({ to, receipt, claim, link }) {
+  const amount = `${receipt.currency} ${Number(receipt.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  const lines = [
+    `${receipt.customerName} says invoice ${receipt.receiptNumber} (${amount}) has been paid.`,
+    claim.method ? `Paid by: ${claim.method}` : null,
+    claim.reference ? `Reference: ${claim.reference}` : null,
+    claim.note ? `Note: ${claim.note}` : null,
+    '',
+    'Check your account. If the money is there, open the invoice and confirm it so the receipt is made:',
+    link,
+  ].filter((l) => l !== null);
+  return sendEmail({
+    to,
+    msg: {
+      name: 'ReceipTap',
+      subject: `${receipt.customerName} says invoice ${receipt.receiptNumber} is paid`,
+      text: lines.join('\n'),
+      html: `<p><strong>${escapeHtml(receipt.customerName)}</strong> says invoice <strong>${escapeHtml(receipt.receiptNumber)}</strong> (${escapeHtml(amount)}) has been paid.</p>
+${claim.method ? `<p>Paid by: ${escapeHtml(claim.method)}${claim.reference ? `<br>Reference: ${escapeHtml(claim.reference)}` : ''}${claim.note ? `<br>Note: ${escapeHtml(claim.note)}` : ''}</p>` : ''}
+<p>Check your account. If the money is there, <a href="${escapeHtml(link)}">open the invoice</a> and confirm it so the receipt is made.</p>`,
+    },
+  });
+}

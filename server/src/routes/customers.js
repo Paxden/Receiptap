@@ -5,10 +5,16 @@ import Receipt from '../models/Receipt.js';
 import { requireAuth, requireBusiness } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { clean } from '../utils/businessInput.js';
+import { planOf } from '../utils/plans.js';
 import { parseCustomerInput, toPublicCustomer } from '../utils/customerInput.js';
 
 const router = Router();
 router.use(requireAuth, requireBusiness);
+// customer management comes with Pro and Enterprise
+router.use((req, res, next) => {
+  if (planOf(req.user).customers) return next();
+  next(new HttpError(403, 'Customer management comes with the Pro plan.', { code: 'plan_limit' }));
+});
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

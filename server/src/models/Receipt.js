@@ -61,6 +61,16 @@ const receiptSchema = new mongoose.Schema(
     signatureData: { type: Buffer, select: false },
     signedAt: Date,
     signedVia: { type: String, enum: ['device', 'link'] },
+    // Invoices: the customer opens payToken's page and taps "I have paid". The owner then confirms or rejects.
+    payToken: { type: String, unique: true, sparse: true },
+    paymentClaim: {
+      at: Date,
+      name: { type: String, trim: true, maxlength: 120 },
+      method: { type: String, enum: PAYMENT_METHODS },
+      reference: { type: String, trim: true, maxlength: 80 },
+      note: { type: String, trim: true, maxlength: 300 },
+    },
+    claimRejectedAt: Date,
   },
   { timestamps: true },
 );

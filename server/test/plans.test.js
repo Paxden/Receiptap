@@ -23,11 +23,21 @@ test('Free: one of each a day, Classic only, one company', () => {
 test('Pro is unlimited with every theme; Enterprise adds companies and removes the credit', () => {
   assert.equal(PLANS.pro.dailyPerType, null);
   assert.equal(PLANS.pro.themes.length, 3);
+  assert.equal(PLANS.enterprise.themes.length, 5);
+  assert.ok(!PLANS.pro.themes.includes('banner') && !PLANS.pro.themes.includes('panel'), 'the designed styles are Enterprise only');
   assert.equal(PLANS.pro.companies, 1);
   assert.ok(PLANS.enterprise.companies > 1);
   assert.equal(canHidePoweredBy(PLANS.enterprise), true);
   assert.equal(canHidePoweredBy(PLANS.pro), false);
   assert.equal(JSON.stringify(publicPlan(PLANS.pro)).includes('Infinity'), false);
+});
+
+test('customer management is for Pro and Enterprise only', () => {
+  assert.equal(PLANS.free.customers, false);
+  assert.equal(PLANS.pro.customers, true);
+  assert.equal(PLANS.enterprise.customers, true);
+  assert.equal(publicPlan(PLANS.free).customers, false);
+  assert.equal(publicPlan(PLANS.pro).customers, true);
 });
 
 test('the day runs midnight to midnight in Lagos (UTC+1)', () => {
@@ -41,6 +51,8 @@ test('the day runs midnight to midnight in Lagos (UTC+1)', () => {
 test('a theme outside the plan prints as Classic', () => {
   assert.equal(themeForPlan('modern', PLANS.free), 'classic');
   assert.equal(themeForPlan('modern', PLANS.pro), 'modern');
+  assert.equal(themeForPlan('banner', PLANS.pro), 'classic');
+  assert.equal(themeForPlan('panel', PLANS.enterprise), 'panel');
   assert.equal(themeForPlan('modern', undefined), 'modern');
 });
 

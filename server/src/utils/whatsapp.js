@@ -86,6 +86,11 @@ export function buildSignMessage({ business, receipt, url }) {
   return `Hello ${receipt.customerName},\n\n${business.businessName} would like your signature. ${ask}\n${url}`;
 }
 
+export function buildPayMessage({ business, receipt, url }) {
+  const total = formatMoney(receipt.total, receipt.currency);
+  return `Hello ${receipt.customerName},\n\n${business.businessName} invoice ${receipt.receiptNumber} for ${total} is ready. See how to pay and tell us once you have paid here:\n${url}`;
+}
+
 export function buildWhatsAppUrl(phone, message) {
   return `https://wa.me/${phone || ''}?text=${encodeURIComponent(message)}`;
 }

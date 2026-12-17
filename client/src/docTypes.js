@@ -39,10 +39,15 @@ export const docTypeOf = (doc) => (DOC_TYPES[doc?.docType] ? doc.docType : 'rece
 export const docConfig = (doc) => DOC_TYPES[docTypeOf(doc)];
 export const pdfName = (doc) => `${docConfig(doc).label}-${doc.receiptNumber}.pdf`;
 
+// the two designed styles need the Enterprise plan; the rest come with Pro
+export const ENTERPRISE_THEMES = ['banner', 'panel'];
+
 export const THEMES = [
   { key: 'classic', name: 'Classic', blurb: 'Cream header row and a navy total block.' },
   { key: 'modern', name: 'Modern', blurb: 'Navy banner across the top and striped rows.' },
   { key: 'minimal', name: 'Minimal', blurb: 'White page, thin rules and no fills.' },
+  { key: 'banner', name: 'Banner', blurb: 'Orange title bar, grey details panel and a bold total bar.' },
+  { key: 'panel', name: 'Side panel', blurb: 'Dark side panel with customer and payment details.' },
 ];
 
 const fmtDay = (iso) =>

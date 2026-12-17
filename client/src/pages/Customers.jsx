@@ -134,7 +134,7 @@ function Summary({ id }) {
   );
 }
 
-export default function Customers() {
+function CustomerList() {
   const { business } = useAuth();
   const toast = useToast();
   const [list, setList] = useState(null);
@@ -248,6 +248,27 @@ export default function Customers() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// Saved customers are a Pro feature: Free accounts see what it does and how to get it.
+export default function Customers() {
+  const { plan } = useAuth();
+  if (plan.customers) return <CustomerList />;
+  return (
+    <div className="narrow">
+      <h1>Customers</h1>
+      <section className="card needs-company">
+        <Icon name="users" size={28} />
+        <h2>Customer management comes with Pro</h2>
+        <p className="muted">
+          Save your customers once, fill in documents in one tap, and see everything each customer has paid or been quoted.
+        </p>
+        <Link className="btn" to="/plans">
+          See plans
+        </Link>
+      </section>
     </div>
   );
 }

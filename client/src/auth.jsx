@@ -4,7 +4,7 @@ import api from './api.js';
 const AuthContext = createContext(null);
 
 // until the server says otherwise
-const FREE = { key: 'free', label: 'Free', dailyPerType: 1, themes: ['classic'], companies: 1, hidePoweredBy: false, team: false };
+const FREE = { key: 'free', label: 'Free', dailyPerType: 1, themes: ['classic'], companies: 1, hidePoweredBy: false, team: false, customers: false };
 
 export const useAuth = () => useContext(AuthContext);
 

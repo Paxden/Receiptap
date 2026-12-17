@@ -3,6 +3,7 @@ import { formatMoney, round2 } from './money.js';
 import { docConfig, themeOf } from './docTypes.js';
 import { canHidePoweredBy, themeForPlan } from './plans.js';
 import { amountInWords } from './words.js';
+import { renderStyled, STYLED_THEMES } from './pdfStyled.js';
 
 // Three looks for every document. Colours and a few layout switches; the content is identical.
 const THEMES = {
@@ -195,7 +196,7 @@ function drawHeader(doc, T, cfg, business, receipt) {
 }
 
 function render(doc, business, receipt, plan) {
-  const T = THEMES[themeForPlan(themeOf(business), plan)];
+  const T = THEMES[themeForPlan(themeOf(business), plan)] || THEMES.classic;
   const cfg = docConfig(receipt);
   const money = (n) => formatMoney(n, receipt.currency);
   const pageBottom = () => doc.page.height - 130;
@@ -207,6 +208,14 @@ function render(doc, business, receipt, plan) {
     doc.font('Helvetica-Bold').fontSize(110).fillColor('#dc2626').opacity(0.12);
     doc.text('VOID', 0, 340, { width: PAGE_W, align: 'center' });
     doc.restore();
+  }
+
+  const themeKey = themeForPlan(themeOf(business), plan);
+  if (STYLED_THEMES.includes(themeKey)) {
+    return renderStyled(doc, themeKey, {
+      business, receipt, cfg, money, formatDate, num, round2, drawLogo, detailLines, M, PAGE_W,
+      creditLine: creditLine(plan),
+    });
   }
 
   let y = drawHeader(doc, T, cfg, business, receipt);

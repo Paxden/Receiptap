@@ -1,7 +1,7 @@
 // The three documents a business can write. Everything that differs between them lives here,
 // so the PDF, messages, numbering and screens all read the same wording.
 export const DOC_TYPE_KEYS = ['receipt', 'invoice', 'quotation'];
-export const THEME_KEYS = ['classic', 'modern', 'minimal'];
+export const THEME_KEYS = ['classic', 'modern', 'minimal', 'banner', 'panel'];
 
 export const DOC_TYPES = {
   receipt: {

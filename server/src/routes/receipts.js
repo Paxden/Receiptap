@@ -11,7 +11,7 @@ import { parseReceiptInput } from '../utils/receiptInput.js';
 import { EMAIL_RE, clean } from '../utils/businessInput.js';
 import { buildReceiptPdf } from '../utils/pdf.js';
 import { isMailConfigured, sendReceiptEmail } from '../utils/mailer.js';
-import { buildFileMessage, buildShareMessage, buildSignMessage, buildWhatsAppUrl, normalizePhone, publicBaseUrl } from '../utils/whatsapp.js';
+import { buildFileMessage, buildPayMessage, buildShareMessage, buildSignMessage, buildWhatsAppUrl, normalizePhone, publicBaseUrl } from '../utils/whatsapp.js';
 import { parseSignature } from '../utils/signature.js';
 import { appBaseUrl } from '../utils/resetToken.js';
 import { DOC_TYPES, docConfig, formatNumber, pdfFilename, prefixFor } from '../utils/docTypes.js';
@@ -75,7 +75,7 @@ router.get('/', async (req, res) => {
   const [receipts, total] = await Promise.all([
     // only the columns the list shows; lean() skips building full Mongoose documents
     Receipt.find(filter)
-      .select('docType receiptNumber date dueDate customerName customerEmail total currency status sharedAt emailedAt emailedTo convertedTo convertedFrom')
+      .select('docType receiptNumber date dueDate customerName customerEmail total currency status sharedAt emailedAt emailedTo convertedTo convertedFrom paymentClaim.at paymentClaim.method')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -109,6 +109,7 @@ async function linkCustomer(req, input) {
 
 router.post('/', async (req, res) => {
   const { customerId, saveCustomer, ...input } = parseReceiptInput(req.body);
+  const canLink = planOf(req.user).customers; // saved customers are a Pro feature
   const totals = computeTotals(input.items, input);
 
   // the Free plan allows one of each document a day
@@ -121,7 +122,7 @@ router.post('/', async (req, res) => {
     }
   }
 
-  const customer = await linkCustomer(req, { ...input, customerId, saveCustomer });
+  const customer = canLink ? await linkCustomer(req, { ...input, customerId, saveCustomer }) : undefined;
   const { business, receiptNumber } = await nextNumber(req.business._id, input.docType);
 
   const receipt = await Receipt.create({
@@ -157,6 +158,8 @@ router.get('/:id/share', async (req, res) => {
   const receipt = await findOwned(req);
   if (!receipt.shareToken) receipt.shareToken = randomBytes(24).toString('base64url');
   if (!receipt.signedAt && !receipt.signToken) receipt.signToken = randomBytes(24).toString('base64url');
+  const payable = receipt.docType === 'invoice' && receipt.status !== 'void' && !receipt.convertedTo;
+  if (payable && !receipt.payToken) receipt.payToken = randomBytes(24).toString('base64url');
   if (receipt.isModified()) await receipt.save();
 
   const phone = normalizePhone(receipt.customerPhone, req.business.country);
@@ -168,6 +171,11 @@ router.get('/:id/share', async (req, res) => {
     const signUrl = `${appBaseUrl()}/sign/${receipt.signToken}`;
     sign = { url: signUrl, whatsappUrl: buildWhatsAppUrl(phone, buildSignMessage({ business: req.business, receipt, url: signUrl })) };
   }
+  let pay = null;
+  if (payable) {
+    const payUrl = `${appBaseUrl()}/pay/${receipt.payToken}`;
+    pay = { url: payUrl, whatsappUrl: buildWhatsAppUrl(phone, buildPayMessage({ business: req.business, receipt, url: payUrl })) };
+  }
   const fileMessage = buildFileMessage({ business: req.business, receipt });
   res.json({
     url,
@@ -178,6 +186,7 @@ router.get('/:id/share', async (req, res) => {
     hasPhone: Boolean(phone),
     emailEnabled: isMailConfigured(),
     sign,
+    pay,
   });
 });
 
@@ -274,6 +283,16 @@ router.post('/:id/convert', async (req, res) => {
     await Receipt.updateOne({ _id: invoice._id }, { $unset: { convertedAt: '' } }); // let them try again
     throw err;
   }
+});
+
+// The customer said they paid and the money did not arrive: clear the claim so the invoice shows as unpaid again.
+router.post('/:id/claim/reject', async (req, res) => {
+  const receipt = await findOwned(req);
+  if (!receipt.paymentClaim?.at) throw new HttpError(400, 'There is no payment claim to reject');
+  receipt.paymentClaim = undefined;
+  receipt.claimRejectedAt = new Date();
+  await receipt.save();
+  res.json({ receipt });
 });
 
 // Receipts are financial records: void instead of delete.

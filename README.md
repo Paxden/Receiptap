@@ -183,13 +183,21 @@ matter, and turn on Vercel Speed Insights for real-user numbers.
 
 ## Plans, customers and VAT
 
-- **Free** (every new account): 1 receipt, 1 invoice and 1 quotation a day across your companies (the day runs midnight to midnight, Lagos time), the Classic style, one company.
-- **Pro**: unlimited documents and every document style.
-- **Enterprise**: Pro plus several companies and no "Powered by" line on documents. Team members are listed as coming soon.
+- **Free** (every new account): 1 receipt, 1 invoice and 1 quotation a day across your companies (the day runs midnight to midnight, Lagos time), the Classic style, one company, no saved customers.
+- **Pro**: unlimited documents, the Classic, Modern and Minimal styles and customer management.
+- **Enterprise**: Pro plus the Banner and Side panel styles, several companies and no "Powered by" line on documents. Team members are listed as coming soon.
 - There is no online payment yet, so plans are changed by hand. From `server/`: `npm run set-plan -- you@example.com pro` (or `free`, `enterprise`) and `npm run set-plan -- --list`. Run it where `MONGODB_URI` is set.
 - Every existing account starts on Free. Move your own account to Pro or Enterprise with the command above.
 - "Request upgrade" on the Plans page opens WhatsApp or email. Set `VITE_CONTACT_WHATSAPP` (digits with country code, e.g. 2348030000000) and/or `VITE_CONTACT_EMAIL` on the client host.
-- **Customers** are saved per company (Customers page). Picking one fills in a document; tick "Save this customer" to add a new one while writing. Each customer shows payments received (receipts), invoices and quotations, for all time or one year or month.
+- **Customers** (Pro and Enterprise only; the server refuses them on Free) are saved per company (Customers page). Picking one fills in a document; tick "Save this customer" to add a new one while writing. Each customer shows payments received (receipts), invoices and quotations, for all time or one year or month.
+
+## Customer payment ("I have paid")
+
+There is no payment gateway yet. For an invoice, **Send pay link on WhatsApp** (invoice page) sends `/pay/<token>`: the customer sees the amount and the company's bank details and taps **I have paid** (payment method, optional reference and note). The invoice then shows **Payment claimed** in the list, the owner sees a toast on the Documents page and, when email is set up, an email to the company's email address. The owner checks their account and taps **Confirm and make receipt** (the normal invoice-to-receipt conversion) or **Not received** (clears the claim). One claim at a time; voided or paid invoices refuse new ones. Paystack can later confirm payments automatically on the same flow.
+
+## Document styles by plan
+
+Free: Classic. Pro: Classic, Modern, Minimal. Enterprise: those plus Banner and Side panel.
 
 ## Landing page sections
 

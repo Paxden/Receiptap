@@ -1,15 +1,18 @@
 // The three plans. Everything a plan changes is read from here, so the limits, the screens and the PDF agree.
-//   free:       1 receipt, 1 invoice and 1 quotation a day, the Classic theme, one company
-//   pro:        unlimited documents and every theme, one company
-//   enterprise: pro, plus several companies, team members and no "Powered by" line (contact us)
+//   free:       1 receipt, 1 invoice and 1 quotation a day, the Classic theme, one company, no saved customers
+//   pro:        unlimited documents, three themes (Classic, Modern, Minimal), customers, one company
+//   enterprise: pro, plus the Banner and Side panel themes, several companies, team members and no "Powered by" line (contact us)
 import { THEME_KEYS } from './docTypes.js';
+
+// the two designed styles (Banner, Side panel) are Enterprise only
+const PRO_THEMES = THEME_KEYS.filter((k) => !['banner', 'panel'].includes(k));
 
 export const PLAN_KEYS = ['free', 'pro', 'enterprise'];
 
 export const PLANS = {
-  free: { key: 'free', label: 'Free', dailyPerType: 1, themes: ['classic'], companies: 1, hidePoweredBy: false, team: false },
-  pro: { key: 'pro', label: 'Pro', dailyPerType: null, themes: THEME_KEYS, companies: 1, hidePoweredBy: false, team: false },
-  enterprise: { key: 'enterprise', label: 'Enterprise', dailyPerType: null, themes: THEME_KEYS, companies: 10, hidePoweredBy: true, team: true },
+  free: { key: 'free', label: 'Free', dailyPerType: 1, themes: ['classic'], companies: 1, hidePoweredBy: false, team: false, customers: false },
+  pro: { key: 'pro', label: 'Pro', dailyPerType: null, themes: PRO_THEMES, companies: 1, hidePoweredBy: false, team: false, customers: true },
+  enterprise: { key: 'enterprise', label: 'Enterprise', dailyPerType: null, themes: THEME_KEYS, companies: 10, hidePoweredBy: true, team: true, customers: true },
 };
 
 export const planOf = (user) => PLANS[user?.plan] || PLANS.free;
@@ -41,5 +44,6 @@ export function publicPlan(plan) {
     companies: plan.companies,
     hidePoweredBy: plan.hidePoweredBy,
     team: plan.team,
+    customers: plan.customers,
   };
 }

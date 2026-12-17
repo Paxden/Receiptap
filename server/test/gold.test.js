@@ -70,7 +70,7 @@ test('gold invoice PDF renders in every theme with bank details and signatures',
   const input = parseReceiptInput(goldBody({ customerCompany: 'Bullion Co', customerAddress: '5 Marina, Lagos', notes: 'Delivery by arrangement' }));
   const business = { businessName: 'Zaki And Sons Enterprise', ownerName: 'A. Zaki', signatoryTitle: 'Managing Director', signatureData: PNG, bankName: 'Fidelity', accountNumber: '5080281025', accountName: 'Zaki And Sons Enterprise', footerNote: 'Questions about this invoice? Call us.' };
   const receipt = { ...input, ...computeTotals(input.items, input), receiptNumber: 'INV-00001', date: new Date('2026-12-03T00:00:00Z'), currency: 'NGN', status: 'issued', signatureData: PNG, signedAt: new Date('2026-12-04T00:00:00Z') };
-  for (const theme of ['classic', 'modern', 'minimal']) {
+  for (const theme of ['classic', 'modern', 'minimal', 'banner', 'panel']) {
     const pdf = await buildReceiptPdf({ business: { ...business, theme }, receipt });
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', theme);
     if (process.env.SAVE_SAMPLES) fs.writeFileSync(`${process.env.SAVE_SAMPLES}/gold-${theme}.pdf`, pdf);

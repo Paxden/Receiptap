@@ -19,9 +19,14 @@ export function TableSkeleton({ rows = 5 }) {
     <div role="status" aria-label="Loading documents" className="table-skeleton">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="table-skeleton-row">
-          <Skeleton width="22%" height={14} />
-          <Skeleton width="30%" height={14} />
-          <Skeleton width="18%" height={14} />
+          <span className="skeleton-col">
+            <Skeleton width="55%" height={14} />
+            <Skeleton width="38%" height={12} />
+          </span>
+          <span className="skeleton-col skeleton-end">
+            <Skeleton width={70} height={14} />
+            <Skeleton width={44} height={12} />
+          </span>
         </div>
       ))}
     </div>

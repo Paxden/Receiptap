@@ -19,9 +19,19 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
+      try {
+        sessionStorage.setItem('rt_welcome', '1');
+      } catch {
+        /* ignore */
+      }
       await register(f);
       navigate('/documents');
     } catch (err) {
+      try {
+        sessionStorage.removeItem('rt_welcome');
+      } catch {
+        /* ignore */
+      }
       setError(errorMessage(err));
     } finally {
       setBusy(false);
@@ -31,7 +41,7 @@ export default function Register() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Next you will add your company details and signature."
+      subtitle="Company details and signature can be added next, or later."
       footer={
         <>
           Already registered? <Link to="/login">Sign in</Link>

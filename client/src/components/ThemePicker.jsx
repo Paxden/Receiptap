@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { THEMES } from '../docTypes.js';
+import { ENTERPRISE_THEMES, THEMES } from '../docTypes.js';
 import ThemeThumb from './ThemeThumb.jsx';
 import Icon from './Icon.jsx';
 
@@ -15,14 +15,14 @@ export default function ThemePicker({ value, onChange, name = 'theme', allowed }
           <input type="radio" name={name} value={t.key} checked={value === t.key} disabled={locked(t.key)} onChange={() => onChange(t.key)} />
           <ThemeThumb theme={t.key} />
           <strong>
-            {t.name} {locked(t.key) && <span className="badge"><Icon name="lock" size={12} /> Pro</span>}
+            {t.name} {locked(t.key) && <span className="badge"><Icon name="lock" size={12} /> {ENTERPRISE_THEMES.includes(t.key) ? 'Enterprise' : 'Pro'}</span>}
           </strong>
           <span className="muted">{t.blurb}</span>
         </label>
       ))}
       {anyLocked && (
         <p className="hint theme-upsell">
-          More document styles come with the Pro plan. <Link to="/plans">See plans</Link>
+          Modern and Minimal come with Pro. Banner and Side panel come with Enterprise. <Link to="/plans">See plans</Link>
         </p>
       )}
     </div>

@@ -8,7 +8,7 @@ import { useToast } from '../toast.jsx';
 
 // Shown right after sign-up (and any time an account has no company): nothing else opens until one exists.
 // After saving, offer another company or finish.
-export default function Onboarding({ onDone }) {
+export default function Onboarding({ onDone, onSkip }) {
   const { user, businesses, addBusiness, logout, plan } = useAuth();
   const canAddMore = businesses.length < plan.companies;
   const toast = useToast();
@@ -50,9 +50,14 @@ export default function Onboarding({ onDone }) {
               </button>
             )}
             {businesses.length === 0 && (
-              <button type="button" className="link-btn" onClick={logout}>
-                Sign out
-              </button>
+              <div className="actions">
+                <button type="button" className="link-btn" onClick={onSkip}>
+                  Skip for now
+                </button>
+                <button type="button" className="link-btn" onClick={logout}>
+                  Sign out
+                </button>
+              </div>
             )}
           </>
         ) : (

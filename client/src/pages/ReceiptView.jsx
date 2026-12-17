@@ -157,11 +157,21 @@ export default function ReceiptView() {
     }
   }
 
-  async function convertToReceipt() {
+  async function rejectClaim() {
+    try {
+      const { data } = await api.post(`/receipts/${id}/claim/reject`);
+      setReceipt(data.receipt);
+      toast.info('Marked as not received. The invoice shows as unpaid again.');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  }
+
+  async function convertToReceipt(paidBy) {
     if (converting) return;
     setConverting(true);
     try {
-      const { data } = await api.post(`/receipts/${id}/convert`, { paymentMethod: method });
+      const { data } = await api.post(`/receipts/${id}/convert`, { paymentMethod: typeof paidBy === 'string' ? paidBy : method });
       toast.success(`Receipt ${data.receipt.receiptNumber} created.`);
       navigate(`/receipts/${data.receipt._id}`);
     } catch (err) {
@@ -215,6 +225,57 @@ export default function ReceiptView() {
           <Link to={`/receipts/${receipt.convertedTo}`}>View the receipt</Link>
         </p>
       )}
+      {receipt.docType === 'invoice' && receipt.status !== 'void' && !receipt.convertedTo && receipt.paymentClaim?.at && (
+        <section className="card share-card claim-card" aria-labelledby="claim-title" role="status">
+          <h2 id="claim-title">
+            <span className="badge warn">Payment claimed</span> {receipt.customerName} says they have paid
+          </h2>
+          <p>
+            {receipt.paymentClaim.method ? `Paid by ${receipt.paymentClaim.method}. ` : ''}
+            {receipt.paymentClaim.name ? `Name on the payment: ${receipt.paymentClaim.name}. ` : ''}
+            {receipt.paymentClaim.reference ? `Reference: ${receipt.paymentClaim.reference}. ` : ''}
+            {receipt.paymentClaim.note ? `Note: ${receipt.paymentClaim.note}. ` : ''}
+            Told you on {new Date(receipt.paymentClaim.at).toLocaleString()}.
+          </p>
+          <p className="hint">Check your account first. Confirm only if the money is there.</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn"
+              disabled={converting}
+              onClick={() => {
+                if (receipt.paymentClaim.method) setMethod(receipt.paymentClaim.method);
+                convertToReceipt(receipt.paymentClaim.method);
+              }}
+            >
+              <Icon name="check" /> Confirm and make receipt
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={rejectClaim}>
+              Not received
+            </button>
+          </div>
+        </section>
+      )}
+      {receipt.docType === 'invoice' && receipt.status !== 'void' && !receipt.convertedTo && (
+        <section className="card share-card" aria-labelledby="pay-title">
+          <h2 id="pay-title">Ask {receipt.customerName} to pay</h2>
+          <div className="actions">
+            <a
+              className="btn btn-whatsapp"
+              href={share?.pay?.whatsappUrl || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!share?.pay}
+            >
+              <Icon name="share" /> Send pay link on WhatsApp
+            </a>
+          </div>
+          <p className="hint">
+            They open a page with the amount and your bank details, then tap "I have paid". You get an alert here (and by
+            email if it is set up) and confirm it once the money is in your account.
+          </p>
+        </section>
+      )}
       {receipt.docType === 'invoice' && receipt.status !== 'void' && !receipt.convertedTo && (
         <section className="card share-card" aria-labelledby="convert-title">
           <h2 id="convert-title">Customer has paid?</h2>
@@ -228,7 +289,7 @@ export default function ReceiptView() {
                 ))}
               </select>
             </label>
-            <button type="button" className="btn" onClick={convertToReceipt} disabled={converting}>
+            <button type="button" className="btn" onClick={() => convertToReceipt()} disabled={converting}>
               <Icon name="receipt" /> {converting ? 'Converting…' : 'Convert to receipt'}
             </button>
           </div>

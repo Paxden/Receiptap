@@ -168,7 +168,7 @@ export default function Landing() {
               Pick the style that suits you
             </Reveal>
             <Reveal as="p" className="lp-section-lede" delay={80}>
-              Three PDF styles. Classic is on the free plan and Pro unlocks all three. Change it in Settings and every document follows.
+              Five PDF styles. Classic is free, Pro adds Modern and Minimal, and Enterprise adds Banner and Side panel. Change it in Settings and every document follows.
             </Reveal>
             <ul className="lp-styles">
               {THEMES.map((t, i) => (
