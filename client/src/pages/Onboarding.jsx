@@ -43,7 +43,7 @@ export default function Onboarding({ onDone, onSkip }) {
             <p className="muted">
               Its name, logo and signature print on every document. Your plan decides how many companies you can add.
             </p>
-            <BusinessForm key={round} onSubmit={submit} busy={busy} error={error} submitLabel="Save company" />
+            <BusinessForm key={round} onSubmit={submit} busy={busy} error={error} submitLabel="Save company" tabbed />
             {businesses.length > 0 && (
               <button type="button" className="link-btn" onClick={() => setAdding(false)}>
                 Cancel

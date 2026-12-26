@@ -15,9 +15,10 @@ export default function Settings() {
   const [error, setError] = useState('');
   const toast = useToast();
   const [version, setVersion] = useState(0);
+  const [tab, setTab] = useState('company'); // stays put when the form reloads after a save
 
   async function save(formData) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError('');
     try {
@@ -29,11 +30,13 @@ export default function Settings() {
       } else {
         const { data } = await api.put(`/businesses/${business.id}`, formData);
         updateBusiness(data.business);
-        toast.success('Company saved.');
+        toast.success('Saved.');
       }
       setVersion((v) => v + 1); // remount the form with the saved values
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -84,7 +87,11 @@ export default function Settings() {
         onSubmit={save}
         busy={busy}
         error={error}
-        submitLabel={adding ? 'Add company' : 'Save changes'}
+        submitLabel={adding ? 'Add company' : 'Save'}
+        tabbed
+        editing={!adding}
+        tab={tab}
+        onTab={setTab}
       />
     </div>
   );

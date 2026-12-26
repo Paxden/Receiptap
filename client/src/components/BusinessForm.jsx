@@ -10,7 +10,21 @@ const MAX_LOGO = 1024 * 1024;
  * One company's details, used to create a company and to edit one.
  * Calls onSubmit(FormData) with all fields, the logo file and the owner signature when chosen.
  */
-export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error, submitLabel }) {
+const TABS = [
+  ['company', 'Company'],
+  ['signature', 'Signature'],
+  ['payments', 'Payments'],
+  ['style', 'Style'],
+  ['numbering', 'Numbering'],
+];
+
+/**
+ * `tabbed` splits the form into groups under a row of tabs at the top.
+ * With `editing` (Settings) each group is saved as you go ("Save and continue": onSubmit must return true when it saved).
+ * Without it (creating a company) "Continue" only moves on and the last group submits.
+ * `tab` and `onTab` let the parent keep the chosen group when it reloads the form after a save.
+ */
+export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error, submitLabel, tabbed = false, editing = false, tab: tabProp, onTab }) {
   const { plan } = useAuth();
   const [f, setF] = useState({
     businessName: initial.businessName || '',
@@ -41,6 +55,18 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
   const [signature, setSignature] = useState(initial.signatureDataUrl || null);
   const [sigChanged, setSigChanged] = useState(false); // a new drawing, or a removal
   const [drawing, setDrawing] = useState(false);
+  const [ownTab, setOwnTab] = useState('company');
+  const [formError, setFormError] = useState('');
+  const tabs = mode === 'guest' ? TABS.filter(([k]) => k !== 'signature') : TABS;
+  const tab = tabbed ? (tabProp && tabs.some(([k]) => k === tabProp) ? tabProp : ownTab) : null;
+  const goTab = (k) => {
+    setFormError('');
+    setOwnTab(k);
+    onTab?.(k);
+  };
+  const show = (k) => !tabbed || tab === k;
+  const index = tabs.findIndex(([k]) => k === tab);
+  const last = index === tabs.length - 1;
 
   const set = (key) => (e) => setF((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -65,8 +91,25 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
     setLogoError('');
   }
 
-  function submit(e) {
+  // the fields that must be filled, and the group each lives in (the native check cannot reach hidden groups)
+  function missing() {
+    if (!f.businessName.trim()) return ['company', 'Company name is required.'];
+    if (mode !== 'guest' && (!f.receiptPrefix || !f.invoicePrefix)) return ['numbering', 'Receipt and invoice prefixes are required.'];
+    return null;
+  }
+
+  async function submit(e) {
     e.preventDefault();
+    if (tabbed) {
+      const gap = missing();
+      if (gap && (editing || last || gap[0] === tab)) {
+        goTab(gap[0]);
+        setFormError(gap[1]);
+        return;
+      }
+      if (!editing && !last) return goTab(tabs[index + 1][0]); // creating: Continue just moves on
+    }
+    setFormError('');
     const fd = new FormData();
     for (const [key, value] of Object.entries(f)) fd.append(key, value);
     if (logoFile) fd.append('logo', logoFile);
@@ -75,12 +118,22 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       if (signature) fd.append('signature', signature);
       else fd.append('removeSignature', 'true');
     }
-    onSubmit(fd);
+    const saved = await onSubmit(fd);
+    if (tabbed && editing && saved && !last) goTab(tabs[index + 1][0]);
   }
 
   return (
-    <form onSubmit={submit} className="form" aria-busy={busy}>
-      <fieldset>
+    <form onSubmit={submit} className="form" aria-busy={busy} noValidate={tabbed}>
+      {tabbed && (
+        <div className="form-tabs" role="tablist" aria-label="Company settings">
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => goTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <fieldset hidden={!show('company')}>
         <legend>Company logo</legend>
         <div className="logo-row">
           <div className="logo-box">{preview ? <img src={preview} alt="Logo preview" /> : <span>No logo</span>}</div>
@@ -100,7 +153,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
         </div>
       </fieldset>
 
-      <fieldset>
+      <fieldset hidden={!show('company')}>
         <legend>Company details</legend>
         <div className="grid">
           <label className="span-2">
@@ -139,7 +192,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       </fieldset>
 
       {mode !== 'guest' && (
-      <fieldset>
+      <fieldset hidden={!show('signature')}>
         <legend>Owner signature</legend>
         <div className="grid">
           <label>
@@ -189,7 +242,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       </fieldset>
       )}
 
-      <fieldset>
+      <fieldset hidden={!show('numbering')}>
         <legend>What does this company sell?</legend>
         <div className="mode-grid" role="radiogroup" aria-label="Item layout">
           {[
@@ -205,7 +258,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
         </div>
       </fieldset>
 
-      <fieldset>
+      <fieldset hidden={!show('payments')}>
         <legend>Payment details (shown on invoices)</legend>
         <div className="grid">
           <label>
@@ -223,13 +276,13 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
         </div>
       </fieldset>
 
-      <fieldset>
+      <fieldset hidden={!show('style')}>
         <legend>Document style</legend>
         <p className="hint">How your receipts and invoices look as PDFs. You can change it any time.</p>
         <ThemePicker value={f.theme} onChange={(theme) => setF((prev) => ({ ...prev, theme }))} allowed={mode === 'guest' ? undefined : plan.themes} />
       </fieldset>
 
-      <fieldset>
+      <fieldset hidden={!show('numbering')}>
         <legend>Document settings</legend>
         <div className="grid">
           <label>
@@ -272,14 +325,27 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
         </div>
       </fieldset>
 
-      {error && (
+      {(formError || error) && (
         <p className="error" role="alert">
-          {error}
+          {formError || error}
         </p>
       )}
-      <button className="btn btn-block" disabled={busy}>
-        {busy ? 'Please wait…' : submitLabel}
-      </button>
+      {tabbed ? (
+        <div className="form-nav">
+          {index > 0 && (
+            <button type="button" className="btn btn-secondary" onClick={() => goTab(tabs[index - 1][0])} disabled={busy}>
+              Back
+            </button>
+          )}
+          <button className="btn" disabled={busy}>
+            {busy ? 'Please wait…' : last ? submitLabel : editing ? 'Save and continue' : 'Continue'}
+          </button>
+        </div>
+      ) : (
+        <button className="btn btn-block" disabled={busy}>
+          {busy ? 'Please wait…' : submitLabel}
+        </button>
+      )}
     </form>
   );
 }
