@@ -5,7 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import authRoutes from './routes/auth.js';
 import businessRoutes from './routes/business.js';
 import receiptRoutes from './routes/receipts.js';
@@ -13,6 +13,7 @@ import customerRoutes from './routes/customers.js';
 import publicRoutes, { servePublicPdf } from './routes/public.js';
 import guestRoutes from './routes/guest.js';
 import siteRoutes from './routes/site.js';
+import adminRoutes from './routes/admin.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { slowRequestLog } from './middleware/timing.js';
 
@@ -101,6 +102,14 @@ export function createApp() {
     message: { message: 'You have sent a few messages already. Please try again in an hour, or message us on WhatsApp.' },
   });
 
+  const adminLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Slow down a little.' },
+  });
+
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/public', publicLimiter, publicRoutes);
   app.get('/r/:token', publicLimiter, servePublicPdf); // short link used in WhatsApp messages
@@ -110,6 +119,7 @@ export function createApp() {
   app.use('/api/site', siteRoutes);
   app.use('/api/auth/forgot', forgotLimiter);
   app.use('/api/auth', authLimiter, authRoutes);
+  app.use('/api/admin', adminLimiter, adminRoutes);
   app.use('/api/businesses', businessRoutes);
   app.use('/api/receipts', receiptRoutes);
   app.use('/api/customers', customerRoutes);

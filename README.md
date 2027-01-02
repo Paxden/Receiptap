@@ -191,6 +191,12 @@ matter, and turn on Vercel Speed Insights for real-user numbers.
 - "Request upgrade" on the Plans page opens WhatsApp or email. Set `VITE_CONTACT_WHATSAPP` (digits with country code, e.g. 2348030000000) and/or `VITE_CONTACT_EMAIL` on the client host.
 - **Customers** (Pro and Enterprise only; the server refuses them on Free) are saved per company (Customers page). Picking one fills in a document; tick "Save this customer" to add a new one while writing. Each customer shows payments received (receipts), invoices and quotations, for all time or one year or month.
 
+## After sign-up
+
+Sign up, then: an "account is ready" card, **Choose your plan**, then company setup in five steps (Company, Signature, Payments, Style, Numbering). Every step has **Save and continue** and **Skip**; the first save creates the company (number prefixes come from its name, editable under Numbering). Skipped steps stay in Settings, and the dashboard works with no company yet (a banner asks for the details).
+
+Choosing **Free** starts at once. Choosing **Pro** or **Enterprise** saves a request (`requestedPlan` on the user) and opens a WhatsApp or email message; the account stays on Free until you switch it by hand. `npm run set-plan -- --list` (in `server`) also lists people waiting for a plan, and `set-plan` clears the request.
+
 ## Customer payment ("I have paid")
 
 There is no payment gateway yet. For an invoice, **Send pay link on WhatsApp** (invoice page) sends `/pay/<token>`: the customer sees the amount and the company's bank details and taps **I have paid** (payment method, optional reference and note). The invoice then shows **Payment claimed** in the list, the owner sees a toast on the Documents page and, when email is set up, an email to the company's email address. The owner checks their account and taps **Confirm and make receipt** (the normal invoice-to-receipt conversion) or **Not received** (clears the claim). One claim at a time; voided or paid invoices refuse new ones. Paystack can later confirm payments automatically on the same flow.
@@ -208,3 +214,18 @@ The landing page (`/`) has pricing, FAQ, contact and newsletter sections, with a
 - Both forms have a hidden honeypot field and strict rate limits (10 sign-ups and 5 messages per hour per IP).
 - Server setting: `CONTACT_EMAIL` (where contact messages are sent).
 - Client settings (Vercel): `VITE_CONTACT_WHATSAPP` (defaults to 2348131250804), `VITE_CONTACT_EMAIL` (optional, shown in Contact), `VITE_PRO_PRICE` (optional, for example `NGN 3,000 a month`; without it the Pro card says "Ask us for the price").
+
+## Admin dashboard
+
+Open `/admin` (an **Admin** button shows in the top bar when you are an admin). Only the emails in `ADMIN_EMAILS` can open it; leave it empty and nobody can.
+
+- Set `ADMIN_EMAILS=admin@receiptap.app` (comma separated for more than one) in `server/.env` and on Render, then redeploy. Register that email at `/register` first (on the live site do it before anyone else can), then sign in with it.
+- **Layout**: a sidebar on computers; on phones a menu bar at the top with a button that opens the same menu as a drawer. Each section has its own address (`/admin/users`, `/admin/companies`, and so on).
+- **Overview**: users, companies, documents, active users (7 and 30 days), invoices paid, payment claims waiting, newsletter and contact messages; a sign-up-to-paying funnel; sign-ups and documents per day (7 to 90 days); plan split; busiest companies.
+- **Users**: search, filter by plan or "Waiting for upgrade", change a plan with **Grant** (the upgrade request is cleared), **Suspend** or **Reactivate** (a suspended person is signed out and cannot sign in), and **Download list** as a CSV.
+- **Companies**: every company with its owner, plan, document count and last document.
+- **Newsletter**: sign-ups, with a CSV download of everyone.
+- **Messages**: contact form messages; mark each as handled.
+- **Activity**: every plan change and suspension, with who did it.
+- The dashboard never shows passwords, signatures, logos or what is written on a document. Admin accounts cannot be suspended from here, and neither can your own.
+- `npm run set-plan` still works if you prefer the terminal.

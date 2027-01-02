@@ -21,6 +21,7 @@ export async function requireAuth(req, _res, next) {
 
   const user = await User.findById(payload.sub);
   if (!user) throw new HttpError(401, 'Account not found');
+  if (user.disabled) throw new HttpError(403, 'This account is suspended. Contact support.');
   req.user = user;
   next();
 }

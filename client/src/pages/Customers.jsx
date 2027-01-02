@@ -49,8 +49,8 @@ function CustomerForm({ initial, onSave, onCancel, busy, error }) {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
-        <button className="btn" disabled={busy}>{busy ? 'Please wait…' : 'Save customer'}</button>
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+        <button className="btn" disabled={busy}><Icon name="save" /> {busy ? 'Please wait…' : 'Save customer'}</button>
+        <button type="button" className="btn btn-secondary" onClick={onCancel}><Icon name="close" /> Cancel</button>
       </div>
     </form>
   );
@@ -240,7 +240,7 @@ function CustomerList() {
                     <Icon name="edit" /> Edit
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => remove(c)}>
-                    <Icon name="close" /> Delete
+                    <Icon name="trash" /> Delete
                   </button>
                 </div>
               </div>
@@ -266,7 +266,7 @@ export default function Customers() {
           Save your customers once, fill in documents in one tap, and see everything each customer has paid or been quoted.
         </p>
         <Link className="btn" to="/plans">
-          See plans
+          <Icon name="arrow" /> See plans
         </Link>
       </section>
     </div>

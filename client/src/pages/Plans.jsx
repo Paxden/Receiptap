@@ -47,7 +47,7 @@ export default function Plans() {
               </ul>
               {link && (
                 <a className="btn" href={link.href} target="_blank" rel="noreferrer">
-                  {p.key === 'enterprise' ? 'Contact us' : link.label}
+                  <Icon name={p.key === 'enterprise' ? 'mail' : 'whatsapp'} /> {p.key === 'enterprise' ? 'Contact us' : link.label}
                 </a>
               )}
               {!current && p.key !== 'free' && !link && <p className="hint">Contact the ReceipTap team to switch to {p.name}.</p>}

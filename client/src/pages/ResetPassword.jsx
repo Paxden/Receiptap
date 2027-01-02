@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { errorMessage } from '../api.js';
 import AuthLayout from '../components/AuthLayout.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
@@ -42,7 +43,7 @@ export default function ResetPassword() {
           <p>{done}</p>
           <p>
             <Link className="btn btn-block" to="/login">
-              Sign in
+              <Icon name="login" /> Sign in
             </Link>
           </p>
         </div>
@@ -80,7 +81,7 @@ export default function ResetPassword() {
             </p>
           )}
           <button className="btn btn-block" disabled={busy}>
-            {busy ? 'Saving…' : 'Save new password'}
+            <Icon name="key" /> {busy ? 'Saving…' : 'Save new password'}
           </button>
         </form>
       )}

@@ -33,17 +33,17 @@ export default function Pricing() {
               </ul>
               {p.key === 'free' && (
                 <Link to="/register" className="btn">
-                  Start free
+                  <Icon name="userplus" /> Start free
                 </Link>
               )}
               {p.key === 'pro' && (
                 <a className="btn" href={whatsappLink('Hello, I would like to know more about the ReceipTap Pro plan.')} target="_blank" rel="noreferrer">
-                  Ask about Pro
+                  <Icon name="whatsapp" /> Ask about Pro
                 </a>
               )}
               {p.key === 'enterprise' && (
                 <a className="btn btn-secondary" href="#contact">
-                  Contact us
+                  <Icon name="mail" /> Contact us
                 </a>
               )}
             </Reveal>

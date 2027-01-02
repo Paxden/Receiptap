@@ -8,6 +8,7 @@ import { isMailConfigured, sendPasswordResetEmail } from '../utils/mailer.js';
 import { appBaseUrl, createResetToken, hashToken } from '../utils/resetToken.js';
 import { EMAIL_RE, clean, toPublicBusiness } from '../utils/businessInput.js';
 import { planOf, publicPlan } from '../utils/plans.js';
+import { publicUser } from '../utils/publicUser.js';
 
 const router = Router();
 
@@ -16,7 +17,6 @@ async function companiesOf(userId) {
   return list.map(toPublicBusiness);
 }
 
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email });
 
 // Creating the account only needs who you are. Companies are added right after, inside the app.
 router.post('/register', async (req, res) => {
@@ -45,6 +45,7 @@ router.post('/login', async (req, res) => {
   const user = await User.findOne({ email }).select('+password');
   const ok = user && (await bcrypt.compare(password, user.password));
   if (!ok) throw new HttpError(401, 'Incorrect email or password');
+  if (user.disabled) throw new HttpError(403, 'This account is suspended. Contact support.');
 
   res.json({ token: signToken(user._id), user: publicUser(user), plan: publicPlan(planOf(user)), businesses: await companiesOf(user._id) });
 });

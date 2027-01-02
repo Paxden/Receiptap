@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { errorMessage } from '../api.js';
 import AuthLayout from '../components/AuthLayout.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Register() {
   const { register } = useAuth();
@@ -20,7 +21,7 @@ export default function Register() {
     setError('');
     try {
       try {
-        sessionStorage.setItem('rt_welcome', '1');
+        sessionStorage.setItem('rt_stage', 'welcome');
       } catch {
         /* ignore */
       }
@@ -28,7 +29,7 @@ export default function Register() {
       navigate('/documents');
     } catch (err) {
       try {
-        sessionStorage.removeItem('rt_welcome');
+        sessionStorage.removeItem('rt_stage');
       } catch {
         /* ignore */
       }
@@ -80,7 +81,7 @@ export default function Register() {
           </p>
         )}
         <button className="btn btn-block" disabled={busy}>
-          {busy ? 'Please wait…' : 'Create account'}
+          <Icon name="userplus" /> {busy ? 'Please wait…' : 'Create account'}
         </button>
       </form>
     </AuthLayout>

@@ -6,6 +6,7 @@ import { uploadLogo } from '../middleware/upload.js';
 import { HttpError } from '../middleware/errors.js';
 import { clean, pickProfileFields, readLogo, readOwnerSignature, toPublicBusiness } from '../utils/businessInput.js';
 import { planOf, publicPlan } from '../utils/plans.js';
+import { publicUser } from '../utils/publicUser.js';
 import { usageToday } from '../utils/usage.js';
 
 const router = Router();
@@ -18,7 +19,7 @@ const withFiles = '+logoData +signatureData';
 router.get('/', async (req, res) => {
   const list = await Business.find({ owner: req.user._id }).sort({ createdAt: 1 }).select(withFiles);
   res.json({
-    user: { id: req.user._id, name: req.user.name, email: req.user.email },
+    user: publicUser(req.user),
     plan: publicPlan(planOf(req.user)),
     businesses: list.map(toPublicBusiness),
   });
@@ -28,6 +29,17 @@ router.get('/', async (req, res) => {
 router.get('/plan', async (req, res) => {
   const plan = planOf(req.user);
   res.json({ plan: publicPlan(plan), ...(await usageToday(req.user._id)) });
+});
+
+// The plan picked after sign-up. Free starts at once. Pro and Enterprise are only requested: the account
+// stays on its current plan until the owner of ReceipTap switches it by hand (npm run set-plan).
+router.put('/plan-choice', async (req, res) => {
+  const choice = clean(req.body?.plan).toLowerCase();
+  if (!['free', 'pro', 'enterprise'].includes(choice)) throw new HttpError(400, 'Choose Free, Pro or Enterprise');
+  req.user.planChosenAt = new Date();
+  req.user.requestedPlan = choice === 'free' ? undefined : choice;
+  await req.user.save();
+  res.json({ user: publicUser(req.user), plan: publicPlan(planOf(req.user)) });
 });
 
 // themes the plan does not include cannot be chosen

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { errorMessage } from '../api.js';
 import AuthLayout from '../components/AuthLayout.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -17,8 +18,9 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      await login(email, password);
-      navigate('/documents');
+      const data = await login(email, password);
+      // admins land on the dashboard; everyone else on their documents
+      navigate(data?.user?.isAdmin ? '/admin' : '/documents');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -69,11 +71,11 @@ export default function Login() {
           </p>
         )}
         <button className="btn btn-block" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          <Icon name="login" /> {busy ? 'Signing in…' : 'Sign in'}
         </button>
         <p className="or">or</p>
         <Link to="/guest" className="btn btn-secondary btn-block">
-          Continue as guest
+          <Icon name="receipt" /> Continue as guest
         </Link>
       </form>
     </AuthLayout>

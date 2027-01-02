@@ -122,7 +122,7 @@ export default function Pay() {
                     </dl>
                     {bank.accountNumber && (
                       <button type="button" className="btn btn-secondary" onClick={copyAccount}>
-                        Copy account number
+                        <Icon name="copy" /> Copy account number
                       </button>
                     )}
                   </div>
@@ -158,10 +158,10 @@ export default function Pay() {
                       <input value={f.note} onChange={set('note')} maxLength={300} />
                     </label>
                     <button type="submit" className="btn pay-big" disabled={busy}>
-                      {busy ? 'Sending…' : 'Confirm I have paid'}
+                      <Icon name="send" /> {busy ? 'Sending…' : 'Confirm I have paid'}
                     </button>
                     <button type="button" className="link-btn" onClick={() => setForm(false)}>
-                      Cancel
+                      <Icon name="close" /> Cancel
                     </button>
                   </form>
                 )}

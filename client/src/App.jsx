@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import Icon from './components/Icon.jsx';
 import CompanySwitcher from './components/CompanySwitcher.jsx';
-import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import SuccessCard from './components/SuccessCard.jsx';
 import NeedsCompany from './components/NeedsCompany.jsx';
 import { SetupContext, useSetup } from './setup.jsx';
@@ -20,12 +20,16 @@ const Onboarding = lazy(() => import('./pages/Onboarding.jsx'));
 const Guest = lazy(() => import('./pages/Guest.jsx'));
 const Sign = lazy(() => import('./pages/Sign.jsx'));
 const Pay = lazy(() => import('./pages/Pay.jsx'));
+const PlanChoice = lazy(() => import('./pages/PlanChoice.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
 const Landing = lazy(() => import('./pages/Landing.jsx'));
 import PoweredBy from './components/PoweredBy.jsx';
 import { PageSkeleton } from './components/Skeleton.jsx';
 
 function Shell() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  // the admin dashboard has its own sidebar and menu bar
+  if (useLocation().pathname.startsWith('/admin')) return <Outlet />;
   return (
     <>
       <a className="skip-link" href="#main">
@@ -51,6 +55,11 @@ function Shell() {
               <Icon name="logout" /> Sign out
             </button>
           </nav>
+          {user?.isAdmin && (
+            <NavLink to="/admin" className="admin-chip">
+              <Icon name="chart" size={16} /> Admin
+            </NavLink>
+          )}
         </div>
       </header>
       <main className="container" id="main">
@@ -62,25 +71,25 @@ function Shell() {
       {/* phones: a floating bar, with Create raised in the middle */}
       <nav className="bottom-nav" aria-label="Main">
         <NavLink to="/documents" end>
-          <Icon name="receipt" size={22} />
+          <Icon name="receipt" size={20} />
           <span>Documents</span>
         </NavLink>
         <NavLink to="/customers">
-          <Icon name="users" size={22} />
+          <Icon name="users" size={20} />
           <span>Customers</span>
         </NavLink>
         <NavLink to="/documents/new" className="nav-create">
           <span className="create-dot">
-            <Icon name="plus" size={26} />
+            <Icon name="plus" size={28} />
           </span>
           <span>Create</span>
         </NavLink>
         <NavLink to="/settings">
-          <Icon name="settings" size={22} />
+          <Icon name="settings" size={20} />
           <span>Settings</span>
         </NavLink>
         <button type="button" onClick={logout}>
-          <Icon name="logout" size={22} />
+          <Icon name="logout" size={20} />
           <span>Sign out</span>
         </button>
       </nav>
@@ -117,7 +126,7 @@ function DocumentsHome() {
           <p className="muted">Your company name, logo and signature print on every document. It takes a minute.</p>
         </div>
         <button type="button" className="btn" onClick={openSetup}>
-          Add company details
+          <Icon name="building" /> Add company details
         </button>
       </section>
       <div className="card">
@@ -133,52 +142,55 @@ function CompanyCustomers() {
   return <Customers key={business.id} />;
 }
 
-// A brand-new account sees a welcome card; the company details can be filled in now or later.
+// A brand-new account walks through: welcome card, choose a plan, company setup in steps.
+// Every step can be skipped; the dashboard works without a company (see DocumentsHome).
 function Gate() {
   const { business } = useAuth();
-  const [setup, setSetup] = useState(false);
-  const [welcome, setWelcome] = useState(() => {
+  const read = () => {
     try {
-      return sessionStorage.getItem('rt_welcome') === '1';
+      return sessionStorage.getItem('rt_stage');
     } catch {
-      return false;
+      return null;
     }
+  };
+  const [stage, setStageState] = useState(() => {
+    const v = read();
+    return v === 'welcome' || v === 'plan' ? v : null;
   });
-  const closeWelcome = () => {
+  const setStage = (v) => {
     try {
-      sessionStorage.removeItem('rt_welcome');
+      if (v === 'welcome' || v === 'plan') sessionStorage.setItem('rt_stage', v);
+      else sessionStorage.removeItem('rt_stage');
     } catch {
       /* ignore */
     }
-    setWelcome(false);
+    setStageState(v);
   };
-  if (setup)
+  const fallback = <main className="container"><PageSkeleton /></main>;
+  if (stage === 'plan')
     return (
-      <Suspense fallback={<main className="container"><PageSkeleton /></main>}>
-        <Onboarding
-          onDone={() => setSetup(false)}
-          onSkip={() => {
-            closeWelcome();
-            setSetup(false);
-          }}
-        />
+      <Suspense fallback={fallback}>
+        <PlanChoice onDone={() => setStage(business ? null : 'setup')} />
+      </Suspense>
+    );
+  if (stage === 'setup')
+    return (
+      <Suspense fallback={fallback}>
+        <Onboarding onDone={() => setStage(null)} onSkip={() => setStage(null)} />
       </Suspense>
     );
   return (
-    <SetupContext.Provider value={{ openSetup: () => setSetup(true) }}>
+    <SetupContext.Provider value={{ openSetup: () => setStage('setup') }}>
       <Shell />
-      {welcome && !business && (
+      {stage === 'welcome' && !business && (
         <SuccessCard
           title="Your account is ready!"
-          primaryLabel="Add company details"
-          onPrimary={() => {
-            closeWelcome();
-            setSetup(true);
-          }}
+          primaryLabel="Choose your plan"
+          onPrimary={() => setStage('plan')}
           secondaryLabel="Skip for now"
-          onSecondary={closeWelcome}
+          onSecondary={() => setStage(null)}
         >
-          Add your company name, logo and signature so they print on your documents. You can also do it later.
+          Pick a plan next, then add your company details. You can skip any step and come back later.
         </SuccessCard>
       )}
     </SetupContext.Provider>
@@ -195,7 +207,7 @@ function Protected() {
 function GuestOnly({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <main className="container"><PageSkeleton label="Loading" /></main>;
-  return user ? <Navigate to="/documents" replace /> : children;
+  return user ? <Navigate to={user.isAdmin ? '/admin' : '/documents'} replace /> : children;
 }
 
 // The front door: visitors see the landing page, signed-in owners go straight to their documents.
@@ -227,6 +239,7 @@ export default function App() {
           <Route path="/settings" element={<Settings />} />
         </Route>
         <Route path="/plans" element={<Plans />} />
+        <Route path="/admin/:tab?" element={<Admin />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

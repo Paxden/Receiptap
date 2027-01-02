@@ -2,6 +2,7 @@ import { useState } from 'react';
 import api, { errorMessage } from '../api.js';
 import { useToast } from '../toast.jsx';
 import Reveal from './Reveal.jsx';
+import Icon from './Icon.jsx';
 
 export default function Newsletter() {
   const toast = useToast();
@@ -52,7 +53,7 @@ export default function Newsletter() {
               </label>
             </div>
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? 'Signing you up...' : 'Sign me up'}
+              <Icon name="mail" /> {busy ? 'Signing you up...' : 'Sign me up'}
             </button>
           </form>
         )}

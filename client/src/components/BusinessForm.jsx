@@ -1,3 +1,4 @@
+import Icon from './Icon.jsx';
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import ThemePicker from './ThemePicker.jsx';
@@ -23,8 +24,17 @@ const TABS = [
  * With `editing` (Settings) each group is saved as you go ("Save and continue": onSubmit must return true when it saved).
  * Without it (creating a company) "Continue" only moves on and the last group submits.
  * `tab` and `onTab` let the parent keep the chosen group when it reloads the form after a save.
+ * `skippable` adds a Skip button and "Step 2 of 5" (first-time setup); `onFinish` runs after the last group is saved or skipped.
+ * `autoPrefix` fills empty number prefixes from the company name.
  */
-export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error, submitLabel, tabbed = false, editing = false, tab: tabProp, onTab }) {
+// "Company Name Ltd" -> ADA, and ADAR / ADAI / ADAQ for the three numbers, until the owner picks their own
+export function derivePrefixes(name) {
+  const words = String(name || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const base = (words.length > 1 ? words.map((w) => w[0]).join('') : words[0] || 'DOC').slice(0, 3).padEnd(2, 'X');
+  return { receiptPrefix: `${base}R`, invoicePrefix: `${base}I`, quotationPrefix: `${base}Q` };
+}
+
+export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error, submitLabel, tabbed = false, editing = false, tab: tabProp, onTab, skippable = false, onFinish, autoPrefix = false }) {
   const { plan } = useAuth();
   const [f, setF] = useState({
     businessName: initial.businessName || '',
@@ -94,7 +104,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
   // the fields that must be filled, and the group each lives in (the native check cannot reach hidden groups)
   function missing() {
     if (!f.businessName.trim()) return ['company', 'Company name is required.'];
-    if (mode !== 'guest' && (!f.receiptPrefix || !f.invoicePrefix)) return ['numbering', 'Receipt and invoice prefixes are required.'];
+    if (mode !== 'guest' && !autoPrefix && (!f.receiptPrefix || !f.invoicePrefix)) return ['numbering', 'Receipt and invoice prefixes are required.'];
     return null;
   }
 
@@ -110,8 +120,13 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       if (!editing && !last) return goTab(tabs[index + 1][0]); // creating: Continue just moves on
     }
     setFormError('');
+    const values = { ...f };
+    if (autoPrefix) {
+      const d = derivePrefixes(f.businessName);
+      for (const k of ['receiptPrefix', 'invoicePrefix', 'quotationPrefix']) if (!values[k]) values[k] = d[k];
+    }
     const fd = new FormData();
-    for (const [key, value] of Object.entries(f)) fd.append(key, value);
+    for (const [key, value] of Object.entries(values)) fd.append(key, value);
     if (logoFile) fd.append('logo', logoFile);
     if (removeLogo) fd.append('removeLogo', 'true');
     if (sigChanged) {
@@ -119,11 +134,25 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       else fd.append('removeSignature', 'true');
     }
     const saved = await onSubmit(fd);
-    if (tabbed && editing && saved && !last) goTab(tabs[index + 1][0]);
+    if (tabbed && editing && saved) {
+      if (!last) goTab(tabs[index + 1][0]);
+      else onFinish?.();
+    }
+  }
+
+  function skip() {
+    setFormError('');
+    if (last) onFinish?.();
+    else goTab(tabs[index + 1][0]);
   }
 
   return (
     <form onSubmit={submit} className="form" aria-busy={busy} noValidate={tabbed}>
+      {tabbed && skippable && (
+        <p className="form-step" aria-live="polite">
+          Step {index + 1} of {tabs.length}
+        </p>
+      )}
       {tabbed && (
         <div className="form-tabs" role="tablist" aria-label="Company settings">
           {tabs.map(([k, label]) => (
@@ -139,7 +168,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
           <div className="logo-box">{preview ? <img src={preview} alt="Logo preview" /> : <span>No logo</span>}</div>
           <div>
             <label className="btn btn-secondary file-btn">
-              {preview ? 'Change logo' : 'Upload logo'}
+              <Icon name="plus" /> {preview ? 'Change logo' : 'Upload logo'}
               <input type="file" accept="image/png,image/jpeg" onChange={pickLogo} hidden />
             </label>
             {preview && (
@@ -221,7 +250,7 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
             </div>
             <div>
               <button type="button" className="btn btn-secondary" onClick={() => setDrawing(true)}>
-                {signature ? 'Draw again' : 'Draw signature'}
+                <Icon name="edit" /> {signature ? 'Draw again' : 'Draw signature'}
               </button>
               {signature && (
                 <button
@@ -333,17 +362,22 @@ export default function BusinessForm({ mode, initial = {}, onSubmit, busy, error
       {tabbed ? (
         <div className="form-nav">
           {index > 0 && (
-            <button type="button" className="btn btn-secondary" onClick={() => goTab(tabs[index - 1][0])} disabled={busy}>
-              Back
+            <button type="button" className="link-btn link-small" onClick={() => goTab(tabs[index - 1][0])} disabled={busy}>
+              <Icon name="prev" size={16} /> Back
+            </button>
+          )}
+          {skippable && (
+            <button type="button" className="link-btn link-small" onClick={skip} disabled={busy}>
+              Skip <Icon name="next" size={16} />
             </button>
           )}
           <button className="btn" disabled={busy}>
-            {busy ? 'Please wait…' : last ? submitLabel : editing ? 'Save and continue' : 'Continue'}
+            <Icon name={last || editing ? 'check' : 'arrow'} /> {busy ? 'Please wait…' : last ? submitLabel : editing ? 'Save and continue' : 'Continue'}
           </button>
         </div>
       ) : (
         <button className="btn btn-block" disabled={busy}>
-          {busy ? 'Please wait…' : submitLabel}
+          <Icon name="check" /> {busy ? 'Please wait…' : submitLabel}
         </button>
       )}
     </form>

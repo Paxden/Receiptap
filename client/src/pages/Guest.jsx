@@ -287,7 +287,7 @@ function GuestResult({ result, profile, onAnother }) {
           shares it with a private link.
         </p>
         <Link to="/register" className="btn">
-          Create an account
+          <Icon name="userplus" /> Create an account
         </Link>
       </section>
 

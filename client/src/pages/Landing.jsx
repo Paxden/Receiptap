@@ -117,7 +117,7 @@ export default function Landing() {
             </a>
             <Link to="/login">Sign in</Link>
             <Link to="/register" className="btn">
-              Create account
+              <Icon name="userplus" /> Create account
             </Link>
           </nav>
         </div>
@@ -136,7 +136,7 @@ export default function Landing() {
                   <Icon name="plus" /> Create an account
                 </Link>
                 <Link to="/guest" className="btn btn-secondary">
-                  Try it as a guest
+                  <Icon name="receipt" /> Try it as a guest
                 </Link>
               </div>
               <p className="lp-small">No account needed to try. Guest documents are not saved on our servers.</p>
@@ -211,10 +211,10 @@ export default function Landing() {
             <h2 id="cta">Write your first document today.</h2>
             <div className="lp-actions">
               <Link to="/register" className="btn">
-                Create an account
+                <Icon name="userplus" /> Create an account
               </Link>
               <Link to="/guest" className="btn btn-secondary">
-                Try it as a guest
+                <Icon name="receipt" /> Try it as a guest
               </Link>
             </div>
           </Reveal>

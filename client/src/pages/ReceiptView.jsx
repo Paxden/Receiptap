@@ -192,7 +192,7 @@ export default function ReceiptView() {
             <Icon name="back" /> All documents
           </Link>
           <h1>
-            {receipt.receiptNumber} <span className="type-tag">{t.label}</span> {receipt.status === 'void' && <span className="badge bad">Void</span>}
+            <span className="code">{receipt.receiptNumber}</span> <span className="type-tag">{t.label}</span> {receipt.status === 'void' && <span className="badge bad">Void</span>}
           </h1>
           <p className="muted">
             {receipt.customerName} · {formatDate(receipt.date)} · {formatMoney(receipt.total, receipt.currency)}

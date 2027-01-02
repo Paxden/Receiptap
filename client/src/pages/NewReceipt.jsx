@@ -68,7 +68,7 @@ export default function NewDocument() {
                 navigate(`/documents/new?company=${b.id}`);
               }}
             >
-              {b.logoDataUrl ? <img src={b.logoDataUrl} alt="" className="company-logo" /> : <Icon name="receipt" size={28} />}
+              {b.logoDataUrl ? <img src={b.logoDataUrl} alt="" className="company-logo" width="40" height="40" loading="lazy" decoding="async" /> : <Icon name="receipt" size={28} />}
               <strong>{b.businessName}</strong>
               {(b.ownerName || b.city) && <span>{b.ownerName || b.city}</span>}
             </button>
@@ -103,17 +103,17 @@ export default function NewDocument() {
           <Icon name="back" /> Choose a different document
         </Link>
         <div className="card narrow">
-          <h1>That's today's free {DOC_TYPES[type].noun}</h1>
+          <h1>That’s today’s free {DOC_TYPES[type].noun}</h1>
           <p>
             The Free plan includes {limit} {DOC_TYPES[type].noun} a day. The count starts again at midnight, Lagos time.
             With Pro you can write as many as you need and choose from every document style.
           </p>
           <div className="actions">
             <Link className="btn" to="/plans">
-              See plans
+              <Icon name="arrow" /> See plans
             </Link>
             <Link className="btn btn-secondary" to={`/documents/new?${companyQuery.replace(/&$/, '')}`}>
-              Write a different document
+              <Icon name="receipt" /> Write a different document
             </Link>
           </div>
         </div>

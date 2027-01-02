@@ -57,7 +57,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    async (email, password) => start((await api.post('/auth/login', { email, password })).data),
+    async (email, password) => {
+      const data = (await api.post('/auth/login', { email, password })).data;
+      start(data);
+      return data;
+    },
     [start],
   );
 
@@ -82,6 +86,12 @@ export function AuthProvider({ children }) {
     localStorage.setItem('activeBusiness', id);
     setActiveId(id);
   }, []);
+  // after sign-up: Free starts at once; Pro and Enterprise are requested and switched on by hand
+  const choosePlan = useCallback(async (choice) => {
+    const { data } = await api.put('/businesses/plan-choice', { plan: choice });
+    setUser(data.user);
+    setPlan(data.plan || FREE);
+  }, []);
   const updateBusiness = useCallback((b) => setBusinesses((list) => list.map((x) => (x.id === b.id ? b : x))), []);
 
   const value = useMemo(
@@ -97,8 +107,9 @@ export function AuthProvider({ children }) {
       addBusiness,
       updateBusiness,
       switchBusiness,
+      choosePlan,
     }),
-    [user, plan, businesses, business, loading, login, register, logout, addBusiness, updateBusiness, switchBusiness],
+    [user, plan, businesses, business, loading, login, register, logout, addBusiness, updateBusiness, switchBusiness, choosePlan],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

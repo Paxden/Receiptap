@@ -56,7 +56,7 @@ const DocRow = memo(function DocRow({ r, busy, onSend, onOpen }) {
         <span className="tx-left">
           <strong className="tx-name">{r.customerName}</strong>
           <span className="tx-sub">
-            {docConfig(r).label} {r.receiptNumber} · {formatDate(r.date)}
+            {docConfig(r).label} <span className="code">{r.receiptNumber}</span> · {formatDate(r.date)}
           </span>
         </span>
         <span className="tx-right">
@@ -72,7 +72,7 @@ const DocRow = memo(function DocRow({ r, busy, onSend, onOpen }) {
           disabled={busy}
           onClick={() => onSend(r)}
         >
-          <Icon name="share" size={18} />
+          <Icon name="share" size={16} />
         </button>
       )}
     </li>
@@ -293,6 +293,7 @@ export default function Dashboard() {
         <Icon name="search" className="search-icon" />
         <input
           className="search"
+          aria-label="Search documents"
           placeholder="Search by customer, email or number"
           value={q}
           onChange={(e) => {

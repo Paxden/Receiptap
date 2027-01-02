@@ -94,11 +94,11 @@ export default function SignaturePad({ onSave, onCancel, busy, saveLabel = 'Save
           <Icon name="check" /> {busy ? 'Saving…' : saveLabel}
         </button>
         <button type="button" className="btn btn-secondary" onClick={clear} disabled={!hasInk || busy}>
-          Clear
+          <Icon name="refresh" /> Clear
         </button>
         {onCancel && (
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-            Cancel
+            <Icon name="close" /> Cancel
           </button>
         )}
       </div>

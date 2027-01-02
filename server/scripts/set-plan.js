@@ -25,6 +25,9 @@ if (args[0] === '--list') {
   const paid = await users.find({ plan: { $in: ['pro', 'enterprise'] } }).project({ email: 1, name: 1, plan: 1 }).toArray();
   if (!paid.length) console.log('Everyone is on the Free plan.');
   for (const u of paid) console.log(`${u.plan.padEnd(10)} ${u.email}  (${u.name || 'no name'})`);
+  const waiting = await users.find({ requestedPlan: { $in: ['pro', 'enterprise'] } }).project({ email: 1, name: 1, plan: 1, requestedPlan: 1 }).toArray();
+  if (waiting.length) console.log('\nWaiting for a plan (asked for it after sign-up):');
+  for (const u of waiting) console.log(`${String(u.requestedPlan).padEnd(10)} ${u.email}  (${u.name || 'no name'}, on ${u.plan || 'free'} now)`);
 } else {
   const email = args[0].toLowerCase().trim();
   const plan = args[1].toLowerCase().trim();
@@ -32,7 +35,7 @@ if (args[0] === '--list') {
     console.log(`Plan must be one of: ${PLANS.join(', ')}`);
     process.exitCode = 1;
   } else {
-    const result = await users.updateOne({ email }, { $set: { plan } });
+    const result = await users.updateOne({ email }, { $set: { plan }, $unset: { requestedPlan: '' } });
     if (!result.matchedCount) {
       console.log(`No account with the email ${email}`);
       process.exitCode = 1;

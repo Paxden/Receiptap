@@ -12,7 +12,7 @@ export default function NeedsCompany() {
         Add your company name, logo and signature once. They print on every receipt, invoice and quotation you write.
       </p>
       <button type="button" className="btn" onClick={openSetup}>
-        Add company details
+        <Icon name="building" /> Add company details
       </button>
     </section>
   );

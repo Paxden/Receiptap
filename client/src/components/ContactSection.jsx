@@ -42,7 +42,7 @@ export default function ContactSection() {
           <p className="lp-section-lede">Questions about plans, a feature you need, or help getting started. We read every message.</p>
           <ul className="lp-contact-list">
             <li>
-              <Icon name="whatsapp" size={18} />
+              <Icon name="whatsapp" size={16} />
               <span>
                 WhatsApp{' '}
                 <a href={whatsappLink('Hello, I have a question about ReceipTap.')} target="_blank" rel="noreferrer">
@@ -52,7 +52,7 @@ export default function ContactSection() {
             </li>
             {EMAIL && (
               <li>
-                <Icon name="mail" size={18} />
+                <Icon name="mail" size={16} />
                 <span>
                   Email <a href={mailLink('ReceipTap question')}>{EMAIL}</a>
                 </span>
@@ -97,7 +97,7 @@ export default function ContactSection() {
               </label>
             </div>
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? 'Sending...' : 'Send message'}
+              <Icon name="send" /> {busy ? 'Sending...' : 'Send message'}
             </button>
           </form>
         </Reveal>
